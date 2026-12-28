@@ -21,3 +21,6 @@ outputs/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Simulation output
+results/

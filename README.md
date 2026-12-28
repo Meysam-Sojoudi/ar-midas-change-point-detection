@@ -1,30 +1,21 @@
 # AR-MIDAS Change-Point Detection
 
-Eight related scripts around the same core idea: fit an autoregressive
+Scripts around the same core idea: fit an autoregressive
 regression — with or without a **Beta-lag weighted** high-frequency
 covariate — and use the **Cross-Entropy (CE) method** to search for a
 single structural break.
 
 - **`ar_midas_rolling_change_point.py`** ("Test 1") — runs the AR-MIDAS
   detector on real data, in a rolling window across the full sample.
-- **`ar_midas_mean_shift_power_study.py`** ("Test 2") — a Monte Carlo
-  simulation study that checks how reliably the same detector recovers a
-  *known, simulated* break of varying size, sweeping the size of a change
-  in the **mean** of the response series.
-- **`ar_midas_ar_coef_shift_power_study.py`** ("Test 3") — the same kind
-  of Monte Carlo study, but sweeping the size of a change in the **AR(1)
-  coefficient** ("lambda") of the response series instead.
-- **`ar_midas_sigma_shift_power_study.py`** ("Test 4") — sweeps an
-  *assumed* change in the **innovation standard deviation** ("sigma") used
-  by the detector's scoring function. Unlike Tests 2 and 3, this one does
-  **not** re-simulate the data at each swept value — see its section below,
-  this is an important distinction.
+- **`simulation/`** — the Monte Carlo simulation study of the paper: eleven
+  scripts for the AR(1) and MIDAS-ARDL(1,0) models, Test (I) and Test (II).
+  See the "Simulation study" section below.
 - **`ar_rolling_change_point.py`** ("Test 5") — the same rolling-window
   idea as Test 1, but on a **plain AR(1) model with no MIDAS covariate**.
   Simpler, and fits each window via closed-form OLS instead of numerical
   optimization.
 - **`ar_alpha_shift_quantile_study.py`** ("Test 6") — a hybrid of Test 5
-  and Test 2: runs the plain-AR(1) rolling-window detector on **real
+  and the assumed-shift design of the Test (II) simulations: runs the plain-AR(1) rolling-window detector on **real
   data**, with an *assumed* shift in alpha (the intercept) sized to
   percentiles of the data's **own empirical return distribution**, rather
   than a simulated break or an arbitrary grid.
@@ -38,10 +29,9 @@ single structural break.
   percentiles of a **True-Range-based realized volatility** estimate of
   the response series' own high/low/close history.
 
-All three power studies (Test 2, 3, 4) and Test 1 share the same
-underlying AR-MIDAS model, CE search, and simulation/reporting pipeline —
-see the sections below for what's specific to each. Tests 5-8 use a
-reduced version of the same CE search with no MIDAS term, on real data.
+The simulation scripts and Test 1 share the same underlying AR-MIDAS model
+and CE search. Tests 5-8 use a reduced version of the same CE search with no
+MIDAS term, on real data.
 
 ## Test 1 — `ar_midas_rolling_change_point.py`
 
@@ -127,158 +117,60 @@ Run `python ar_midas_rolling_change_point.py --help` for the full list of
 tunable parameters (window length, slide amount, lag structure, and
 Cross-Entropy hyperparameters `M`, `epsilon`, and the smoothing `weight`).
 
-## Test 2 — `ar_midas_mean_shift_power_study.py`
+## Simulation study — `simulation/`
 
-A Monte Carlo power study for the same change-point detector, run on
-*simulated* rather than real data. For each replication, it generates an
-AR(1)-U-MIDAS series with a known single break at a chosen location
-`tau`, then fits the model (no-change vs. one-change, via the same CE
-search) and checks whether the break is correctly located.
+The scripts in `simulation/` produce the Monte Carlo results of the paper
+(Section 8 of the main text and Appendix C of the Supplementary Appendix).
+Each script simulates a series with at most one change, applies the SBS-CE
+search to the whole sample, and writes one Excel workbook per experiment.
 
-**The parameter being swept is `Delta`** — the size of the jump applied to
-the intercept (mean) of the response series at `tau`. By default it tests
-`Delta ∈ {0, 0.5, 1, 1.5, 2}` while holding the AR coefficient, MIDAS
-slope, innovation variance, and Beta-lag shape fixed. `Delta = 0` is a
-false-positive-rate / size check (there is no real break); larger Delta
-values turn it into a statistical power study — how does detection
-accuracy improve as the break gets bigger?
+| Script | Model | Test | What changes | Paper |
+|---|---|---|---|---|
+| `sim_ar_test1.py` | AR(1) | Test (I) | mean, phi or sigma (set by `change_in`) | Table 2 / S1 (left), Table S3, Figures S1-S2 |
+| `sim_midas_test1_beta_lag.py` | MIDAS-ARDL(1,0), Beta lag | Test (I) | mean, lambda or sigma | Table 2 / S1 (right), Table S4, Figures S3-S4 |
+| `sim_midas_test1_almon_lag.py` | MIDAS-ARDL(1,0), exponential Almon lag | Test (I) | mean, lambda or sigma | Table S2 (left), Figures S3-S4 |
+| `sim_midas_test1_misspecified_lag.py` | Beta lag in the data, Almon lag in estimation | Test (I) | mean, lambda or sigma | Table S2 (right), Figures S3-S4 |
+| `sim_ar_test2_mean.py` | AR(1) | Test (II) | mean 0 -> 1 | Table S6, Panel A (left) |
+| `sim_ar_test2_phi.py` | AR(1) | Test (II) | phi 0.3 -> 0.8 and 0.5 -> 0.8 | Table S6, Panels B and C (left) |
+| `sim_ar_test2_sigma.py` | AR(1) | Test (II) | sigma 0.5 -> 0.8 | Table S6, Panel D (left) |
+| `sim_midas_test2_mean.py` | MIDAS-ARDL(1,0) | Test (II) | intercept 0 -> 1 | Table S6, Panel A (right) |
+| `sim_midas_test2_lambda.py` | MIDAS-ARDL(1,0) | Test (II) | lambda 0.3 -> 0.8 and 0.5 -> 0.8 | Table S6, Panels B and C (right) |
+| `sim_midas_test2_sigma.py` | MIDAS-ARDL(1,0) | Test (II) | sigma 0.5 -> 0.8 | Table S6, Panel D (right) |
+| `sim_midas_test2_covariate_coef.py` | MIDAS-ARDL(1,0) | Test (II) | covariate coefficient 1 -> 2 | not reported in the paper |
 
-For each Delta value and replication, the script also runs three residual
-diagnostics on the fitted model — a **Variance Ratio test**, a
-**Box-Pierce portmanteau test**, and a **Ljung-Box portmanteau test** —
-and reports their null-rejection rates.
+The computation times in Table S5 come from the `run time` sheets of the
+same workbooks.
 
-### Output
+**Test (I)** compares a model with one change, in which all parameters are
+re-estimated after the change, with the model without a change. **Test (II)**
+compares the model without a change with a model in which one parameter
+changes by a given amount `Delta` and the others stay fixed; it is run for
+several values of `Delta`, one of which is the true size of the change. In
+both tests a change is reported when the penalised objective (mBIC) of the
+model with a change is smaller than the objective of the model without one.
 
-For each Delta value, the script writes:
+### How to run
 
-- `<run-prefix><Delta>.xlsx` — detected locations, simulated vs. fitted
-  series for every replication, Beta-lag weight shapes, regression
-  coefficients, and objective/penalty values.
-- `<run-prefix><Delta>_fit.png` — simulated vs. fitted series for the last
-  replication of that Delta.
-- `<run-prefix><Delta>_detected_locations.png` — histogram of detected
-  change-point locations across replications, with the true `tau` marked.
-- `<run-prefix><Delta>_ce_importance_sampling.png` — box plot of the CE
-  proposal distribution's objective values across CE iterations.
+Each script has a `SETTINGS` section at the top:
 
-It also prints a Monte Carlo summary to the console per Delta value:
-mean temporal/overall signal-to-noise ratio, the count of correct vs.
-incorrect vs. no-detection outcomes, and the rejection rates of the three
-residual diagnostic tests.
-
-### Usage
-
-```bash
-python ar_midas_mean_shift_power_study.py \
-    --output-dir ./outputs \
-    --deltas 0 0.5 1 1.5 2 \
-    --num-replications 200
-```
-
-The original script used `--num-replications 3`, which is enough to
-smoke-test the pipeline but far too few for a real Monte Carlo power
-estimate — bump this up (e.g. 200–1000) for results you'd actually report.
-
-Run `python ar_midas_mean_shift_power_study.py --help` for the full list
-of tunable DGP parameters (AR coefficient, MIDAS slope, innovation
-variance, covariate mean/variance, Beta-lag shape, series length, true
-change location) and CE hyperparameters.
-
-## Test 3 — `ar_midas_ar_coef_shift_power_study.py`
-
-The sibling of Test 2: the same Monte Carlo power-study pipeline, but
-**the parameter being swept is a change in the AR(1) coefficient**
-("lambda", the persistence parameter) instead of the mean. Everything
-else — the DGP structure, CE search, diagnostic tests, and outputs — is
-the same shape as Test 2; see that section above for the general
-mechanics.
-
-By default it tests `Delta ∈ {-0.3, 0.1, 0.5, 0.9, 1.3}` added on top of a
-base "before" AR coefficient of 0.3, giving after-break coefficients of
-0.0, 0.4, 0.8, 1.2, and 1.6. Note that the last two of those are outside
-the region where an AR(1) process is stationary (|coefficient| < 1) —
-this is inherited from the original experiment design and may be
-intentional (testing detector behavior near/past a unit root), but it's
-worth knowing when interpreting results at the upper end of the default
-grid. Pass your own `--deltas` to test a different, stationarity-safe
-range if that's not what you want.
-
-### Usage
+- **Part 1** sets the number of replications (`Num`, 100 in the paper) and
+  the output folder (`path_1`, by default `results/AR/` or `results/MIDAS/`,
+  created automatically).
+- **Part 2** has one block per experiment (sample size `T` = 100, 200 or
+  300, change at `0.6 T`, and the parameter values). Exactly one block must
+  be active; a block between two lines of three quotation marks is switched
+  off.
 
 ```bash
-python ar_midas_ar_coef_shift_power_study.py \
-    --output-dir ./outputs \
-    --deltas -0.3 0.1 0.5 \
-    --num-replications 200
+python simulation/sim_ar_test1.py
 ```
 
-As with Test 2, the original script used `--num-replications 1`, which
-only smoke-tests the pipeline. Increase this substantially for a result
-you'd actually report.
+Each workbook holds the detected locations (`loc`), the simulated and
+fitted series, the number of rejections (`rejection rate`) and the run
+time per replication (`run time`, `run time summary`). The random seed is
+fixed (`np.random.seed(10)`). An AR(1) replication takes about 0.1 seconds
+and a MIDAS replication about 3 to 7 seconds.
 
-Run `python ar_midas_ar_coef_shift_power_study.py --help` for the full
-parameter list.
-
-## Test 4 — `ar_midas_sigma_shift_power_study.py`
-
-The third sibling in the power-study family, sweeping a change in the
-**innovation standard deviation** ("sigma", a volatility change) instead
-of the mean or the AR coefficient.
-
-**This one works differently from Tests 2 and 3, and it's worth reading
-carefully before comparing results across the three studies.** In Tests 2
-and 3, the swept `Delta` is injected directly into the *fitted mean
-function* for the after-break regime (e.g. the after-regime AR
-coefficient is set to `before_coef + Delta` instead of being freely
-re-estimated). Sigma parameterizes noise *variance*, not the mean
-function, so here `Delta` is instead injected into the **objective
-function's assumed after-regime standard deviation** used when scoring
-candidate change points — the fitted mean function itself is untouched by
-Delta. More importantly: **the actual simulated data's true sigma shift
-is fixed** (default: 0.5 before, 0.8 after) and does not change as
-`--deltas` sweeps. The default grid (-0.5, -0.1, 0.3, 0.7, 1.1) is chosen
-so `Delta=0.3` exactly reproduces the true shift (0.5+0.3=0.8); other
-Delta values test how the detector's scoring behaves under an *assumed*
-sigma shift that doesn't match the data. That makes this closer to a
-sensitivity/misspecification check than a pure power study, unlike Tests
-2 and 3.
-
-### A likely bug in the original script, preserved as-is
-
-The original script contains this line, which appears to be a copy-paste
-artifact carried over from the AR-coefficient version (Test 3):
-
-```python
-Beta_1_excel[1, i1-1] = result_bef_1.x[1] + Delta_change
-```
-
-This adds the sigma Delta to the *recorded* after-regime AR coefficient
-in the output workbook whenever a change point is detected. It does
-**not** affect the model fit, the change-point search, or any other
-output — it only corrupts the `Beta_1` sheet's "after" row in the
-`<run>.xlsx` output. This is preserved exactly as in the original rather
-than silently fixed, since changing it would mean guessing at what the
-correct behavior should have been. If you use this script's output,
-treat the `Beta_1` sheet's after-regime values with caution (the `before`
-row is unaffected), or recompute them yourself by subtracting `Delta` from
-the "after" value where a change was detected.
-
-### Usage
-
-```bash
-python ar_midas_sigma_shift_power_study.py \
-    --output-dir ./outputs \
-    --deltas -0.5 -0.1 0.3 \
-    --num-replications 200
-```
-
-As with Tests 2 and 3, the original script used `--num-replications 2`,
-enough only to smoke-test the pipeline. Increase this substantially for a
-result you'd actually report.
-
-Run `python ar_midas_sigma_shift_power_study.py --help` for the full
-parameter list.
 
 ## Test 5 — `ar_rolling_change_point.py`
 
@@ -331,8 +223,8 @@ list (window length, slide amount, and the Cross-Entropy hyperparameters
 
 ## Test 6 — `ar_alpha_shift_quantile_study.py`
 
-A hybrid of Test 5 (plain AR(1), real data, rolling window) and Test 2's
-assumed-shift design — but with the swept break size **derived from the
+A hybrid of Test 5 (plain AR(1), real data, rolling window) and the
+assumed-shift design of the Test (II) simulations — but with the swept break size **derived from the
 data itself** rather than an arbitrary grid or a simulated DGP.
 
 Like Test 5, this fits `y[t] = alpha + beta * y[t-1] + e[t]` via OLS in a
@@ -357,7 +249,7 @@ never changes, only the assumed after-regime alpha does — and results go
 to a separate workbook per quantile.
 
 This makes Test 6 conceptually closer to a **sensitivity/robustness
-check** than a detection-power study: unlike Tests 2-4, which simulate
+check** than a detection-power study: unlike the simulation scripts, which simulate
 fresh synthetic data with a *known, injected* break at every swept value,
 Test 6 never perturbs the actual data — it only changes what break size
 the scoring function is willing to assume when evaluating candidates on
@@ -411,8 +303,7 @@ The original script computed a full set of empirical return-percentiles
 result. The actual swept `Delta_change_vec` was a separate, hardcoded
 fixed grid, unrelated to the quantile computation sitting right above it
 in the source. This looks like a leftover from copy-pasting Test 6 and
-not finishing the edit. Unlike Test 4's `Beta_1` bug (which *does* affect
-output), this one has **zero effect on results** — the percentiles were
+not finishing the edit. This one has **zero effect on results** — the percentiles were
 computed and immediately discarded — so it was safe to simply remove the
 dead computation rather than preserve it; nothing about this script's
 numerical output changes.
@@ -431,7 +322,7 @@ Run `python ar_beta_shift_study.py --help` for the full parameter list.
 
 ## Test 8 — `ar_sigma_shift_true_range_study.py`
 
-Combines Test 4's sigma-shift scoring mechanism (the fitted mean function
+Combines the sigma-shift scoring mechanism of the Test (II) simulations (the fitted mean function
 is untouched; only the assumed after-regime standard deviation used for
 scoring changes) with Test 6's "derive the Delta grid from the data
 itself" approach.
@@ -493,6 +384,12 @@ parameter list, including `--tr-window` for the True Range averaging
 window.
 
 ## What changed from the original research scripts
+
+> **Note (December 2026).** The three earlier simulation scripts ("Test 2",
+> "Test 3" and "Test 4") have been replaced by the scripts in `simulation/`,
+> which are the research scripts used for the revised paper; only their output
+> folder was changed for this repository. Remarks about Tests 2-4 in the rest
+> of this section refer to the removed scripts and are kept for the record.
 
 This repository is a cleaned-up version of eight personal research
 scripts ("Test 1" through "Test 8"). The underlying statistics,
