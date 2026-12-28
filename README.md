@@ -127,20 +127,20 @@ search to the whole sample, and writes one Excel workbook per experiment.
 
 | Script | Model | Test | What changes | Paper |
 |---|---|---|---|---|
-| `sim_ar_test1.py` | AR(1) | Test (I) | mean, phi or sigma (set by `change_in`) | Table 2 / S1 (left), Table S3, Figures S1-S2 |
-| `sim_ar_benchmarks.py` | AR(1) | Bai-Perron and wild binary segmentation (location only) | mean, phi or sigma | Table S3, Figures S1-S2 |
-| `sim_midas_test1_beta_lag.py` | MIDAS-ARDL(1,0), Beta lag | Test (I) | mean, lambda or sigma | Table 2 / S1 (right), Table S4, Figures S3-S4 |
-| `sim_midas_test1_almon_lag.py` | MIDAS-ARDL(1,0), exponential Almon lag | Test (I) | mean, lambda or sigma | Table S2 (left), Figures S3-S4 |
-| `sim_midas_test1_misspecified_lag.py` | Beta lag in the data, Almon lag in estimation | Test (I) | mean, lambda or sigma | Table S2 (right), Figures S3-S4 |
-| `sim_ar_test2_mean.py` | AR(1) | Test (II) | mean 0 -> 1 | Table S6, Panel A (left) |
-| `sim_ar_test2_phi.py` | AR(1) | Test (II) | phi 0.3 -> 0.8 and 0.5 -> 0.8 | Table S6, Panels B and C (left) |
-| `sim_ar_test2_sigma.py` | AR(1) | Test (II) | sigma 0.5 -> 0.8 | Table S6, Panel D (left) |
-| `sim_midas_test2_mean.py` | MIDAS-ARDL(1,0) | Test (II) | intercept 0 -> 1 | Table S6, Panel A (right) |
-| `sim_midas_test2_lambda.py` | MIDAS-ARDL(1,0) | Test (II) | lambda 0.3 -> 0.8 and 0.5 -> 0.8 | Table S6, Panels B and C (right) |
-| `sim_midas_test2_sigma.py` | MIDAS-ARDL(1,0) | Test (II) | sigma 0.5 -> 0.8 | Table S6, Panel D (right) |
+| `sim_ar_test1.py` | AR(1) | Test (I) | mean, phi or sigma (set by `change_in`) | Table 2 (left), Table S2, Figures S1-S2 |
+| `sim_ar_benchmarks.py` | AR(1) | Bai-Perron and wild binary segmentation (location only) | mean, phi or sigma | Table S2, Figures S1-S2 |
+| `sim_midas_test1_beta_lag.py` | MIDAS-ARDL(1,0), Beta lag | Test (I) | mean, lambda or sigma | Table 2 (right), Table S3, Figures S3-S4 |
+| `sim_midas_test1_almon_lag.py` | MIDAS-ARDL(1,0), exponential Almon lag | Test (I) | mean, lambda or sigma | Table S1 (left), Figures S3-S4 |
+| `sim_midas_test1_misspecified_lag.py` | Beta lag in the data, Almon lag in estimation | Test (I) | mean, lambda or sigma | Table S1 (right), Figures S3-S4 |
+| `sim_ar_test2_mean.py` | AR(1) | Test (II) | mean 0 -> 1 | Table 3, Panel A (left) |
+| `sim_ar_test2_phi.py` | AR(1) | Test (II) | phi 0.3 -> 0.8 and 0.5 -> 0.8 | Table 3, Panels B and C (left) |
+| `sim_ar_test2_sigma.py` | AR(1) | Test (II) | sigma 0.5 -> 0.8 | Table 3, Panel D (left) |
+| `sim_midas_test2_mean.py` | MIDAS-ARDL(1,0) | Test (II) | intercept 0 -> 1 | Table 3, Panel A (right) |
+| `sim_midas_test2_lambda.py` | MIDAS-ARDL(1,0) | Test (II) | lambda 0.3 -> 0.8 and 0.5 -> 0.8 | Table 3, Panels B and C (right) |
+| `sim_midas_test2_sigma.py` | MIDAS-ARDL(1,0) | Test (II) | sigma 0.5 -> 0.8 | Table 3, Panel D (right) |
 | `sim_midas_test2_covariate_coef.py` | MIDAS-ARDL(1,0) | Test (II) | covariate coefficient 1 -> 2 | not reported in the paper |
 
-The computation times in Table S5 come from the `run time` sheets of the
+The computation times in Table S4 come from the `run time` sheets of the
 same workbooks.
 
 **Test (I)** compares a model with one change, in which all parameters are
