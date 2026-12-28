@@ -7,8 +7,9 @@ single structural break.
 
 - **`ar_midas_rolling_change_point.py`** ("Test 1") — runs the AR-MIDAS
   detector on real data, in a rolling window across the full sample.
-- **`simulation/`** — the Monte Carlo simulation study of the paper: eleven
-  scripts for the AR(1) and MIDAS-ARDL(1,0) models, Test (I) and Test (II).
+- **`simulation/`** — the Monte Carlo simulation study of the paper: twelve
+  scripts for the AR(1) and MIDAS-ARDL(1,0) models, Test (I) and Test (II),
+  and the Bai-Perron and wild binary segmentation benchmarks.
   See the "Simulation study" section below.
 - **`ar_rolling_change_point.py`** ("Test 5") — the same rolling-window
   idea as Test 1, but on a **plain AR(1) model with no MIDAS covariate**.
@@ -127,6 +128,7 @@ search to the whole sample, and writes one Excel workbook per experiment.
 | Script | Model | Test | What changes | Paper |
 |---|---|---|---|---|
 | `sim_ar_test1.py` | AR(1) | Test (I) | mean, phi or sigma (set by `change_in`) | Table 2 / S1 (left), Table S3, Figures S1-S2 |
+| `sim_ar_benchmarks.py` | AR(1) | Bai-Perron and wild binary segmentation (location only) | mean, phi or sigma | Table S3, Figures S1-S2 |
 | `sim_midas_test1_beta_lag.py` | MIDAS-ARDL(1,0), Beta lag | Test (I) | mean, lambda or sigma | Table 2 / S1 (right), Table S4, Figures S3-S4 |
 | `sim_midas_test1_almon_lag.py` | MIDAS-ARDL(1,0), exponential Almon lag | Test (I) | mean, lambda or sigma | Table S2 (left), Figures S3-S4 |
 | `sim_midas_test1_misspecified_lag.py` | Beta lag in the data, Almon lag in estimation | Test (I) | mean, lambda or sigma | Table S2 (right), Figures S3-S4 |
@@ -154,8 +156,8 @@ model with a change is smaller than the objective of the model without one.
 Each script has a `SETTINGS` section at the top:
 
 - **Part 1** sets the number of replications (`Num`, 100 in the paper) and
-  the output folder (`path_1`, by default `results/AR/` or `results/MIDAS/`,
-  created automatically).
+  the output folder (`path_1`, by default `results/AR/`, `results/MIDAS/` or
+  `results/benchmarks/`, created automatically).
 - **Part 2** has one block per experiment (sample size `T` = 100, 200 or
   300, change at `0.6 T`, and the parameter values). Exactly one block must
   be active; a block between two lines of three quotation marks is switched
@@ -170,6 +172,13 @@ fitted series, the number of rejections (`rejection rate`) and the run
 time per replication (`run time`, `run time summary`). The random seed is
 fixed (`np.random.seed(10)`). An AR(1) replication takes about 0.1 seconds
 and a MIDAS replication about 3 to 7 seconds.
+
+`sim_ar_benchmarks.py` simulates the AR(1) series in the same way and applies
+the two benchmark procedures to each series. Neither makes a test decision:
+the Bai-Perron search returns the location that minimises the sum of squared
+residuals of two AR(1) regressions, and wild binary segmentation returns the
+location with the largest CUSUM statistic over 200 random sub-intervals (0 is
+stored when that location is outside 15%-85% of the sample).
 
 
 ## Test 5 — `ar_rolling_change_point.py`
